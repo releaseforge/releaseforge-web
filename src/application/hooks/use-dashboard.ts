@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { deploymentRepository } from "@/data/repositories/deployment-repository";
-import { projectRepository } from "@/data/repositories/project-repository";
+import { deploymentRequestRepository } from "@/data/repositories/deployment-request-repository";
 import type { DashboardMetrics } from "@/domain/types";
 
 function computeMetrics(): Promise<DashboardMetrics> {
   return (async () => {
-    const projects = await projectRepository.getAll();
     const active = await deploymentRepository.getActive();
     const activity = await deploymentRepository.getRecentActivity(100);
     const health = await deploymentRepository.getEnvironmentHealth();
+    const pendingApprovals = await deploymentRequestRepository.getPendingCount();
 
     const succeeded = activity.filter((a) => a.status === "Succeeded").length;
     const failed = activity.filter((a) => a.status === "Failed" || a.status === "RolledBack").length;
@@ -26,12 +26,12 @@ function computeMetrics(): Promise<DashboardMetrics> {
       successRateTrend: recentRate >= successRate ? "up" : "down" as const,
       totalEnvironments: health.length,
       healthyEnvironments: health.filter((h) => h.status === "healthy").length,
-      pendingApprovals: 3,
+      pendingApprovals,
     };
   })();
 }
 
-export const dashboardKeys = {
+const dashboardKeys = {
   all: ["dashboard"] as const,
   metrics: () => ["dashboard", "metrics"] as const,
   activity: () => ["dashboard", "activity"] as const,

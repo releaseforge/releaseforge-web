@@ -14,22 +14,3 @@ export function MetricCardSkeleton() {
     </div>
   );
 }
-
-export function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: number }) {
-  return (
-    <div className="rounded-lg border animate-pulse">
-      <div className="border-b bg-muted/50 p-4 flex gap-6">
-        {Array.from({ length: cols }).map((_, i) => (
-          <Skeleton key={i} className="h-4 flex-1" />
-        ))}
-      </div>
-      {Array.from({ length: rows }).map((_, r) => (
-        <div key={r} className="border-b last:border-0 p-4 flex gap-6">
-          {Array.from({ length: cols }).map((_, c) => (
-            <Skeleton key={c} className="h-4 flex-1" />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}

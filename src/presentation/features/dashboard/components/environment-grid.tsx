@@ -49,7 +49,7 @@ export function EnvironmentGrid({ environments, isLoading }: EnvironmentGridProp
         const meta = statusMeta[env.status] ?? { label: env.status, color: "secondary" };
         return (
           <div
-            key={`${env.projectName}-${env.environmentId}`}
+            key={`${env.productName}-${env.environmentId}`}
             className="rounded-xl border bg-card p-4 shadow-sm transition-colors hover:border-primary/30"
           >
             <div className="flex items-start justify-between">
@@ -60,7 +60,7 @@ export function EnvironmentGrid({ environments, isLoading }: EnvironmentGridProp
               <StatusBadge label={meta.label} color={meta.color} />
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">
-              {env.projectName}
+              {env.productName}
             </p>
             {env.lastDeployment && (
               <p className="mt-2 text-xs text-muted-foreground border-t pt-2">

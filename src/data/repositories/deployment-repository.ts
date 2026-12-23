@@ -1,97 +1,161 @@
-import { projectsData } from "@/data/projects";
-import { environments } from "@/data/projects";
-import { users } from "@/data/users";
-import type { Deployment, ActivityItem, EnvironmentHealth } from "@/domain/types";
-import { delay } from "./utils";
+import { toDeployment } from "@/data/api/mappers";
+import { deploymentsApi, usersApi } from "@/data/api/resources";
+import { fetchStructure } from "@/data/api/workspace";
+import type {
+  ActivityItem,
+  Deployment,
+  DeploymentStatus,
+  EnvironmentHealth,
+} from "@/domain/types";
+
+export interface ActiveDeployment extends Deployment {
+  productName: string;
+  serviceName: string;
+  releaseVersion: string;
+  environmentName: string;
+}
 
 export const deploymentRepository = {
-  async getActive(): Promise<(Deployment & { projectName: string; releaseVersion: string; environmentName: string })[]> {
-    await delay(300);
-    const active: (Deployment & { projectName: string; releaseVersion: string; environmentName: string })[] = [];
-    for (const project of projectsData) {
-      for (const release of project.releases) {
-        for (const dep of release.deployments) {
-          if (dep.status === "InProgress" || dep.status === "Pending") {
-            const env = environments.find((e) => e.id === dep.environmentId);
-            active.push({
-              ...dep,
-              projectName: project.name,
-              releaseVersion: release.version,
-              environmentName: env?.name ?? "Unknown",
-            });
-          }
-        }
+  async getActive(): Promise<ActiveDeployment[]> {
+    const { products, services, environments, deployments } = await fetchStructure();
+    const active: ActiveDeployment[] = [];
+
+    for (const deployment of deployments) {
+      if (
+        deployment.status !== "InProgress" &&
+        deployment.status !== "Pending"
+      ) {
+        continue;
       }
+
+      const service = services.find((item) => item.id === deployment.serviceId);
+      const product = products.find((item) => item.id === service?.productId);
+      const environment = environments.find(
+        (item) => item.id === deployment.environmentId,
+      );
+
+      active.push({
+        ...deployment,
+        productName: product?.name ?? "Unknown",
+        serviceName: service?.name ?? "Unknown",
+        releaseVersion: deployment.version,
+        environmentName: environment?.name ?? "Unknown",
+      });
     }
-    return active.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    return active.sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  },
+
+  async updateStatus(
+    id: string,
+    status: DeploymentStatus,
+  ): Promise<Deployment | null> {
+    return toDeployment(await deploymentsApi.changeStatus(id, status));
   },
 
   async getRecentActivity(limit = 10): Promise<ActivityItem[]> {
-    await delay(350);
+    const [{ products, services, environments, deployments }, users] = await Promise.all([
+      fetchStructure(),
+      usersApi.list(),
+    ]);
+    const usersById = new Map(users.map((user) => [user.id, user]));
     const items: ActivityItem[] = [];
-    for (const project of projectsData) {
-      for (const release of project.releases) {
-        for (const dep of release.deployments) {
-          const user = users.find((u) => u.id === dep.triggeredBy);
-          const env = environments.find((e) => e.id === dep.environmentId);
-          let type: ActivityItem["type"] = "deployment_succeeded";
-          if (dep.status === "InProgress") type = "deployment_started";
-          else if (dep.status === "Failed") type = "deployment_failed";
-          else if (dep.status === "RolledBack") type = "rollback";
 
-          items.push({
-            id: dep.id,
-            type,
-            projectId: project.id,
-            projectName: project.name,
-            releaseVersion: release.version,
-            environmentName: env?.name ?? "Unknown",
-            environmentSlug: env?.slug ?? "unknown",
-            status: dep.status,
-            userId: dep.triggeredBy,
-            userName: user?.name ?? "Unknown",
-            timestamp: dep.completedAt ?? dep.startedAt ?? dep.createdAt,
-            duration: dep.duration,
-          });
-        }
-      }
+    for (const deployment of deployments) {
+      const service = services.find((item) => item.id === deployment.serviceId);
+      const product = products.find((item) => item.id === service?.productId);
+      const environment = environments.find(
+        (item) => item.id === deployment.environmentId,
+      );
+      const user = usersById.get(deployment.triggeredBy);
+
+      let type: ActivityItem["type"] = "deployment_succeeded";
+      if (deployment.status === "InProgress") type = "deployment_started";
+      else if (deployment.status === "Failed") type = "deployment_failed";
+      else if (deployment.status === "RolledBack") type = "rollback";
+
+      items.push({
+        id: deployment.id,
+        type,
+        productId: product?.id ?? "",
+        productName: product?.name ?? "Unknown",
+        serviceId: service?.id ?? "",
+        serviceName: service?.name ?? "Unknown",
+        releaseVersion: deployment.version,
+        environmentName: environment?.name ?? "Unknown",
+        environmentSlug: environment?.slug ?? "unknown",
+        status: deployment.status,
+        userId: deployment.triggeredBy,
+        userName: user?.name ?? "",
+        timestamp:
+          deployment.completedAt ?? deployment.startedAt ?? deployment.createdAt,
+        duration: deployment.duration,
+      });
     }
-    return items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).slice(0, limit);
+
+    return items
+      .sort(
+        (a, b) =>
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+      )
+      .slice(0, limit);
   },
 
   async getEnvironmentHealth(): Promise<EnvironmentHealth[]> {
-    await delay(300);
-    const healthMap = new Map<string, EnvironmentHealth>();
+    const { products, services, environments, deployments } = await fetchStructure();
+    const health: EnvironmentHealth[] = [];
 
-    for (const project of projectsData) {
-      for (const env of project.environments) {
-        const projectReleases = project.releases
-          .flatMap((r) => r.deployments.map((d) => ({ ...d, releaseVersion: r.version })))
-          .filter((d) => d.environmentId === env.id)
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    for (const product of products) {
+      const productEnvironments = environments
+        .filter((environment) => environment.productId === product.id)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+      const serviceIds = new Set(
+        services
+          .filter((service) => service.productId === product.id)
+          .map((service) => service.id),
+      );
 
-        const lastDep = projectReleases[0] ?? null;
+      for (const environment of productEnvironments) {
+        const recent = deployments
+          .filter(
+            (deployment) =>
+              deployment.environmentId === environment.id &&
+              serviceIds.has(deployment.serviceId),
+          )
+          .sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+          );
 
+        const lastDeployment = recent[0] ?? null;
         let status: EnvironmentHealth["status"] = "inactive";
-        if (lastDep) {
-          if (lastDep.status === "Failed" || lastDep.status === "RolledBack") status = "down";
-          else if (lastDep.status === "InProgress") status = "degraded";
-          else if (lastDep.status === "Succeeded") status = "healthy";
+        if (lastDeployment) {
+          if (
+            lastDeployment.status === "Failed" ||
+            lastDeployment.status === "RolledBack"
+          ) {
+            status = "down";
+          } else if (lastDeployment.status === "InProgress") {
+            status = "degraded";
+          } else if (lastDeployment.status === "Succeeded") {
+            status = "healthy";
+          }
         }
 
-        const key = `${project.id}-${env.id}`;
-        healthMap.set(key, {
-          environmentId: env.id,
-          environmentName: env.name,
-          environmentSlug: env.slug,
+        health.push({
+          environmentId: environment.id,
+          environmentName: environment.name,
+          environmentSlug: environment.slug,
           status,
-          lastDeployment: lastDep?.createdAt ?? null,
-          lastDeploymentStatus: lastDep?.status ?? null,
-          projectName: project.name,
+          lastDeployment: lastDeployment?.createdAt ?? null,
+          lastDeploymentStatus: lastDeployment?.status ?? null,
+          productName: product.name,
         });
       }
     }
 
-    return Array.from(healthMap.values());
+    return health;
   },
 };

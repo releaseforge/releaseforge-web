@@ -54,14 +54,17 @@ export function ActivityFeed({ items, isLoading }: ActivityFeedProps) {
             </span>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 text-sm">
-                <span className="font-medium">{item.projectName}</span>
+                <span className="font-medium">{item.serviceName}</span>
+                <span className="text-xs text-muted-foreground">{item.productName}</span>
                 <span className="font-mono text-xs text-muted-foreground">{item.releaseVersion}</span>
                 <span className="text-xs text-muted-foreground">→</span>
                 <span className="text-xs text-muted-foreground">{item.environmentName}</span>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                <span>{item.userName}</span>
-              </p>
+              {item.userName && (
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  <span>{item.userName}</span>
+                </p>
+              )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <StatusBadge label={meta.label} color={meta.color} />

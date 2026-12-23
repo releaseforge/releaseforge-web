@@ -2,19 +2,35 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Start the API first (see `../releaseforge-api/README.md`). Then install packages and start the dev server:
 
 ```bash
+npm install
+NEXT_PUBLIC_API_URL=http://localhost:5273 npm run dev
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:NEXT_PUBLIC_API_URL = "http://localhost:5273"
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+## Commands
+
+```bash
+npm run dev       # start the dev server
+npm run build     # production build
+npm run start     # run the production build
+npm run lint      # run ESLint
+node node_modules/typescript/bin/tsc --noEmit   # typecheck
+```
+
+The web app signs in with the demo user `sarah.wilson@releaseforge.io` /
+`Releaseforge#2026`. You can override it with `NEXT_PUBLIC_DEMO_EMAIL` and
+`NEXT_PUBLIC_DEMO_PASSWORD`.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

@@ -3,10 +3,10 @@ import { RelativeTime } from "@/presentation/components/shared/relative-time";
 import { Skeleton } from "@/presentation/components/shared/skeleton";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { DEPLOYMENT_STATUS_META } from "@/domain/constants";
-import type { Deployment } from "@/domain/types";
+import type { ActiveDeployment } from "@/data/repositories/deployment-repository";
 
 interface ActiveDeploymentsProps {
-  deployments: (Deployment & { projectName: string; releaseVersion: string; environmentName: string })[] | undefined;
+  deployments: ActiveDeployment[] | undefined;
   isLoading: boolean;
 }
 
@@ -46,7 +46,8 @@ export function ActiveDeployments({ deployments, isLoading }: ActiveDeploymentsP
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-sm">{dep.projectName}</span>
+                <span className="font-medium text-sm">{dep.serviceName}</span>
+                <span className="text-xs text-muted-foreground">{dep.productName}</span>
                 <span className="font-mono text-xs text-muted-foreground">{dep.releaseVersion}</span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">

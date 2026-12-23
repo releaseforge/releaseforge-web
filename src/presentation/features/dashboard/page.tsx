@@ -8,7 +8,6 @@ import { EnvironmentGrid } from "@/presentation/features/dashboard/components/en
 import { SectionHeader } from "@/presentation/components/shared/section-header";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/presentation/components/shared/skeleton";
 import {
   useDashboardMetrics,
   useActiveDeployments,
@@ -44,12 +43,12 @@ export default function DashboardPage() {
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
-            Overview of all projects, deployments, and environment health
+            Overview of every product, service, deployment and environment
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button size="sm" onClick={() => router.push("/projects")}>
-            View Projects
+          <Button size="sm" onClick={() => router.push("/products")}>
+            View Products
           </Button>
         </div>
       </div>
@@ -74,7 +73,7 @@ export default function DashboardPage() {
       <section className="flex flex-col gap-4">
         <SectionHeader
           title="Recent Activity"
-          description="Latest deployment activity across all projects"
+          description="Latest deployment activity across all services"
         />
         <ActivityFeed items={recentActivity} isLoading={activityLoading} />
       </section>

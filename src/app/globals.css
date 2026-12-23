@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -25,7 +27,10 @@
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
+/* ─── Base palette: Blue (default) ─── */
+
 :root {
+  color-scheme: light;
   --background: hsl(0 0% 100%);
   --foreground: hsl(222 47% 11%);
   --card: hsl(0 0% 100%);
@@ -49,6 +54,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: hsl(222 47% 11%);
   --foreground: hsl(210 40% 98%);
   --card: hsl(222 47% 11%);
@@ -68,4 +74,139 @@
   --border: hsl(217 33% 17%);
   --input: hsl(217 33% 17%);
   --ring: hsl(224 76% 48%);
+}
+
+/* ─── Alternate color themes (light) ─── */
+
+[data-theme="ocean"] {
+  --primary: hsl(188 86% 34%);
+  --primary-foreground: hsl(0 0% 100%);
+  --ring: hsl(188 86% 34%);
+  --accent: hsl(188 65% 95%);
+  --accent-foreground: hsl(190 80% 18%);
+}
+
+[data-theme="violet"] {
+  --primary: hsl(262 83% 56%);
+  --primary-foreground: hsl(0 0% 100%);
+  --ring: hsl(262 83% 56%);
+  --accent: hsl(262 70% 96%);
+  --accent-foreground: hsl(262 50% 20%);
+}
+
+[data-theme="emerald"] {
+  --primary: hsl(160 84% 30%);
+  --primary-foreground: hsl(0 0% 100%);
+  --ring: hsl(160 84% 30%);
+  --accent: hsl(160 65% 95%);
+  --accent-foreground: hsl(160 70% 15%);
+}
+
+[data-theme="sunset"] {
+  --primary: hsl(24 95% 48%);
+  --primary-foreground: hsl(0 0% 100%);
+  --ring: hsl(24 95% 48%);
+  --accent: hsl(30 100% 95%);
+  --accent-foreground: hsl(20 80% 20%);
+}
+
+[data-theme="rose"] {
+  --primary: hsl(346 77% 48%);
+  --primary-foreground: hsl(0 0% 100%);
+  --ring: hsl(346 77% 48%);
+  --accent: hsl(346 80% 96%);
+  --accent-foreground: hsl(346 70% 20%);
+}
+
+/* ─── Alternate color themes (dark) ─── */
+
+.dark[data-theme="ocean"] {
+  --primary: hsl(187 80% 52%);
+  --primary-foreground: hsl(190 90% 10%);
+  --ring: hsl(187 80% 52%);
+  --accent: hsl(190 40% 18%);
+  --accent-foreground: hsl(187 80% 90%);
+}
+
+.dark[data-theme="violet"] {
+  --primary: hsl(263 88% 68%);
+  --primary-foreground: hsl(262 50% 10%);
+  --ring: hsl(263 88% 68%);
+  --accent: hsl(263 40% 20%);
+  --accent-foreground: hsl(263 90% 92%);
+}
+
+.dark[data-theme="emerald"] {
+  --primary: hsl(158 64% 52%);
+  --primary-foreground: hsl(160 80% 10%);
+  --ring: hsl(158 64% 52%);
+  --accent: hsl(160 35% 17%);
+  --accent-foreground: hsl(158 70% 88%);
+}
+
+.dark[data-theme="sunset"] {
+  --primary: hsl(27 96% 61%);
+  --primary-foreground: hsl(20 90% 10%);
+  --ring: hsl(27 96% 61%);
+  --accent: hsl(20 45% 19%);
+  --accent-foreground: hsl(30 95% 90%);
+}
+
+.dark[data-theme="rose"] {
+  --primary: hsl(346 85% 65%);
+  --primary-foreground: hsl(346 60% 10%);
+  --ring: hsl(346 85% 65%);
+  --accent: hsl(346 35% 20%);
+  --accent-foreground: hsl(346 90% 92%);
+}
+
+/* --- Rich text (deployment details) --- */
+
+.rich-text-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.rich-text-editor:focus-visible,
+.rich-text-content {
+  outline: none;
+}
+
+.rich-text-editor ul,
+.rich-text-content ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+  margin: 0.25rem 0;
+}
+
+.rich-text-editor ol,
+.rich-text-content ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+  margin: 0.25rem 0;
+}
+
+.rich-text-editor li,
+.rich-text-content li {
+  margin: 0.15rem 0;
+}
+
+.rich-text-editor p,
+.rich-text-content p {
+  margin: 0.35rem 0;
+}
+
+.rich-text-editor a,
+.rich-text-content a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.rich-text-content strong {
+  font-weight: 600;
+}
+
+.rich-text-content em {
+  font-style: italic;
 }
