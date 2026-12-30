@@ -72,7 +72,9 @@ function SheetContent({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    // Sheets sit above the floating assistant widget (z-50) so its button can never
+    // intercept clicks meant for the sheet's footer actions.
+    <div className="fixed inset-0 z-[60] flex justify-end">
       <div
         ref={overlayRef}
         className="fixed inset-0 bg-black/50"
@@ -82,7 +84,7 @@ function SheetContent({
         id={contentId}
         role="dialog"
         aria-modal="true"
-        className={`relative z-50 flex w-full max-w-lg flex-col border-l bg-background shadow-lg ${className}`}
+        className={`relative z-[60] flex w-full max-w-lg flex-col border-l bg-background shadow-lg ${className}`}
       >
         {children}
       </div>

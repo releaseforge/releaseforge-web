@@ -74,7 +74,9 @@ function DialogContent({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    // Dialogs sit above the floating assistant widget (z-50) so its button can never
+    // intercept clicks meant for dialog actions.
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div
         className="fixed inset-0 bg-black/50"
         onClick={() => onOpenChange(false)}
@@ -85,7 +87,7 @@ function DialogContent({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className={`relative z-50 flex max-h-[85vh] w-full max-w-lg flex-col overflow-y-auto rounded-xl border bg-background p-6 shadow-xl ${className}`}
+        className={`relative z-[60] flex max-h-[85vh] w-full max-w-lg flex-col overflow-y-auto rounded-xl border bg-background p-6 shadow-xl ${className}`}
       >
         {children}
       </div>

@@ -11,6 +11,7 @@ import {
   useStartDeploymentTracker,
 } from "@/application/hooks/use-deployment-trackers";
 import { useSessionUser } from "@/application/hooks/use-current-user";
+import { useProducts } from "@/application/hooks/use-products";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,10 @@ export default function DeploymentTrackerDetailPage() {
   const id = params?.id ?? "";
 
   const { data: tracker, isLoading, error } = useDeploymentTracker(id);
+  const { data: products } = useProducts();
+  const linkedProduct = tracker?.productId
+    ? products?.find((p) => p.id === tracker.productId)
+    : undefined;
   const { data: session } = useSessionUser();
   const roles = session?.roles;
   const userId = session?.userId;
@@ -148,6 +153,14 @@ export default function DeploymentTrackerDetailPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="text-2xl">{tracker.name}</CardTitle>
+                {linkedProduct && (
+                  <Link
+                    href={`/products/${linkedProduct.id}`}
+                    className="inline-flex items-center rounded-md bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/15"
+                  >
+                    {linkedProduct.name}
+                  </Link>
+                )}
                 <TrackerStatusBadge status={tracker.status} />
               </div>
               {tracker.description && (

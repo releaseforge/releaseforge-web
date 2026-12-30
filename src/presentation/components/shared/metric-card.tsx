@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 interface MetricCardProps {
@@ -5,11 +6,16 @@ interface MetricCardProps {
   value: string | number;
   trend?: "up" | "down" | "stable";
   icon?: ReactNode;
+  href?: string;
 }
 
-export function MetricCard({ label, value, trend, icon }: MetricCardProps) {
-  return (
-    <div className="rounded-xl border bg-card p-5 shadow-sm">
+export function MetricCard({ label, value, trend, icon, href }: MetricCardProps) {
+  const content = (
+    <div
+      className={`rounded-xl border bg-card p-5 shadow-sm transition-colors ${
+        href ? "hover:border-primary/40 hover:bg-accent/30" : ""
+      }`}
+    >
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         {icon && <div className="text-muted-foreground">{icon}</div>}
@@ -34,6 +40,16 @@ export function MetricCard({ label, value, trend, icon }: MetricCardProps) {
       </div>
     </div>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl">
+        {content}
+      </Link>
+    );
+  }
+
+  return content;
 }
 
 function ArrowUp() {

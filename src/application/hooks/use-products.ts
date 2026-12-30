@@ -30,11 +30,14 @@ export function useProducts() {
   });
 }
 
-export function useProductWithData(id: string) {
+export function useProductWithData(
+  id: string,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: productKeys.withData(id),
     queryFn: () => productRepository.getWithData(id),
-    enabled: !!id,
+    enabled: !!id && (options?.enabled ?? true),
   });
 }
 
@@ -62,6 +65,11 @@ export function useDeleteProduct() {
 
   return useMutation({
     mutationFn: (id: string) => productRepository.remove(id),
-    onSuccess: () => invalidateProductQueries(queryClient),
+    onSuccess: (_result, id) => {
+      // Drop the deleted product's detail query before invalidating. Otherwise the
+      // still-mounted detail page refetches it and logs a 404 before navigating away.
+      queryClient.removeQueries({ queryKey: productKeys.withData(id), exact: true });
+      invalidateProductQueries(queryClient);
+    },
   });
 }

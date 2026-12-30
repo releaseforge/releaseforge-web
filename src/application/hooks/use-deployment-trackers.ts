@@ -23,6 +23,17 @@ function invalidateTrackerQueries(queryClient: ReturnType<typeof useQueryClient>
   queryClient.invalidateQueries({ queryKey: ["deployment-tracker"] });
 }
 
+export function useDeploymentRecipientDefaults(enabled: boolean) {
+  return useQuery({
+    // Deliberately outside the ["deployment-tracker", ...] namespace so tracker
+    // mutations don't invalidate configuration that rarely changes.
+    queryKey: ["deployment-recipient-defaults"] as const,
+    queryFn: () => deploymentTrackerApi.recipientDefaults(),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useDeploymentTrackers(status?: TrackerStatus) {
   return useQuery({
     queryKey: trackerKeys.list(status),

@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
 import { Skeleton } from "@/presentation/components/shared/skeleton";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { StatusBadge } from "@/presentation/components/shared/status-badge";
@@ -6,6 +10,7 @@ import type { EnvironmentHealth } from "@/domain/types";
 interface EnvironmentGridProps {
   environments: EnvironmentHealth[] | undefined;
   isLoading: boolean;
+  error?: unknown;
 }
 
 const statusMeta: Record<string, { label: string; color: string }> = {
@@ -22,13 +27,30 @@ const statusDotColor: Record<string, string> = {
   inactive: "bg-muted-foreground",
 };
 
-export function EnvironmentGrid({ environments, isLoading }: EnvironmentGridProps) {
+const statusRank: Record<EnvironmentHealth["status"], number> = {
+  down: 0,
+  degraded: 1,
+  healthy: 2,
+  inactive: 3,
+};
+
+export function EnvironmentGrid({ environments, isLoading, error }: EnvironmentGridProps) {
+  const [filter, setFilter] = useState<"attention" | "all">("attention");
+
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-24 rounded-xl" />
+      <div className="space-y-3">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-20 rounded-xl" />
         ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        Unable to load environment health.
       </div>
     );
   }
@@ -43,39 +65,90 @@ export function EnvironmentGrid({ environments, isLoading }: EnvironmentGridProp
     );
   }
 
+  const sorted = [...environments].sort((a, b) => statusRank[a.status] - statusRank[b.status]);
+  const attentionList = sorted.filter(
+    (e) =>
+      e.status === "down" ||
+      e.status === "degraded" ||
+      e.environmentSlug.includes("prod") ||
+      e.environmentName.toLowerCase().includes("prod"),
+  );
+  const visible = filter === "attention" && attentionList.length > 0 ? attentionList : sorted;
+
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {environments.map((env) => {
-        const meta = statusMeta[env.status] ?? { label: env.status, color: "secondary" };
-        return (
-          <div
-            key={`${env.productName}-${env.environmentId}`}
-            className="rounded-xl border bg-card p-4 shadow-sm transition-colors hover:border-primary/30"
+    <div className="space-y-3">
+      {attentionList.length > 0 && attentionList.length < sorted.length && (
+        <div className="flex items-center gap-1 rounded-lg border bg-muted/40 p-1 text-xs">
+          <button
+            type="button"
+            onClick={() => setFilter("attention")}
+            className={`flex-1 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+              filter === "attention"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
           >
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-2">
-                <span className={`inline-block h-2.5 w-2.5 rounded-full ${statusDotColor[env.status]}`} />
-                <span className="font-medium text-sm">{env.environmentName}</span>
+            Key &amp; Prod ({attentionList.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter("all")}
+            className={`flex-1 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+              filter === "all"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            All ({sorted.length})
+          </button>
+        </div>
+      )}
+
+      <div className="space-y-2.5">
+        {visible.map((env) => {
+          const meta = statusMeta[env.status] ?? { label: env.status, color: "secondary" };
+          const card = (
+            <div className="rounded-xl border bg-card p-3.5 shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/20">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${statusDotColor[env.status]}`} />
+                    <span className="font-medium text-sm truncate">{env.environmentName}</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground truncate">
+                    {env.productName}
+                  </p>
+                </div>
+                <StatusBadge label={meta.label} color={meta.color} />
               </div>
-              <StatusBadge label={meta.label} color={meta.color} />
+              {env.lastDeployment && (
+                <p className="mt-2 truncate border-t pt-2 text-xs text-muted-foreground">
+                  {env.lastServiceName ? `${env.lastServiceName}` : "Last deployed"}
+                  {env.lastVersion ? ` (${env.lastVersion})` : ""} ·{" "}
+                  {new Date(env.lastDeployment).toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+              )}
             </div>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              {env.productName}
-            </p>
-            {env.lastDeployment && (
-              <p className="mt-2 text-xs text-muted-foreground border-t pt-2">
-                Last deployed{" "}
-                {new Date(env.lastDeployment).toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </p>
-            )}
-          </div>
-        );
-      })}
+          );
+
+          return env.productId ? (
+            <Link
+              key={`${env.productName}-${env.environmentId}`}
+              href={`/products/${env.productId}`}
+              className="block"
+            >
+              {card}
+            </Link>
+          ) : (
+            <div key={`${env.productName}-${env.environmentId}`}>{card}</div>
+          );
+        })}
+      </div>
     </div>
   );
 }

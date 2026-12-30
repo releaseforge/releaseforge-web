@@ -84,7 +84,13 @@ export default function ServiceDetailPage() {
   const router = useRouter();
   const serviceId = params.serviceId as string;
 
-  const { data, isLoading, error } = useServiceWithData(serviceId);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Freeze the detail query while deleting so its cache invalidation can't refetch
+  // a service that no longer exists before this page navigates away.
+  const { data, isLoading, error } = useServiceWithData(serviceId, {
+    enabled: !isDeleting,
+  });
   const { data: users } = useUsers();
   const deleteService = useDeleteService();
 
@@ -133,7 +139,13 @@ export default function ServiceDetailPage() {
   );
 
   const handleDelete = async () => {
-    await deleteService.mutateAsync(service.id);
+    setIsDeleting(true);
+    try {
+      await deleteService.mutateAsync(service.id);
+    } catch (deleteError) {
+      setIsDeleting(false);
+      throw deleteError;
+    }
     router.push(`/products/${product.id}`);
   };
 

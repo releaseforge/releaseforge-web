@@ -68,7 +68,13 @@ export default function ProductDetailPage() {
   const router = useRouter();
   const productId = params.productId as string;
 
-  const { data, isLoading, error } = useProductWithData(productId);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Freeze the detail query while deleting so its cache invalidation can't refetch
+  // a product that no longer exists before this page navigates away.
+  const { data, isLoading, error } = useProductWithData(productId, {
+    enabled: !isDeleting,
+  });
   const { data: users } = useUsers();
   const deleteProduct = useDeleteProduct();
 
@@ -111,7 +117,13 @@ export default function ProductDetailPage() {
   };
 
   const handleDelete = async () => {
-    await deleteProduct.mutateAsync(product.id);
+    setIsDeleting(true);
+    try {
+      await deleteProduct.mutateAsync(product.id);
+    } catch (deleteError) {
+      setIsDeleting(false);
+      throw deleteError;
+    }
     router.push("/products");
   };
 

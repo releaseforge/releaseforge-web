@@ -9,6 +9,7 @@ import type {
 } from "@/domain/types";
 
 export interface ActiveDeployment extends Deployment {
+  productId: string;
   productName: string;
   serviceName: string;
   releaseVersion: string;
@@ -36,6 +37,7 @@ export const deploymentRepository = {
 
       active.push({
         ...deployment,
+        productId: product?.id ?? "",
         productName: product?.name ?? "Unknown",
         serviceName: service?.name ?? "Unknown",
         releaseVersion: deployment.version,
@@ -129,19 +131,26 @@ export const deploymentRepository = {
               new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
           );
 
-        const lastDeployment = recent[0] ?? null;
-        let status: EnvironmentHealth["status"] = "inactive";
-        if (lastDeployment) {
-          if (
-            lastDeployment.status === "Failed" ||
-            lastDeployment.status === "RolledBack"
-          ) {
-            status = "down";
-          } else if (lastDeployment.status === "InProgress") {
-            status = "degraded";
-          } else if (lastDeployment.status === "Succeeded") {
-            status = "healthy";
+        const latestPerService = new Map<string, (typeof recent)[number]>();
+        for (const dep of recent) {
+          if (!latestPerService.has(dep.serviceId)) {
+            latestPerService.set(dep.serviceId, dep);
           }
+        }
+
+        const latestStatuses = Array.from(latestPerService.values()).map((d) => d.status);
+        const lastDeployment = recent[0] ?? null;
+        const lastService = lastDeployment
+          ? services.find((s) => s.id === lastDeployment.serviceId)
+          : null;
+
+        let status: EnvironmentHealth["status"] = "inactive";
+        if (latestStatuses.some((s) => s === "Failed" || s === "RolledBack")) {
+          status = "down";
+        } else if (latestStatuses.some((s) => s === "InProgress" || s === "Pending")) {
+          status = "degraded";
+        } else if (latestStatuses.some((s) => s === "Succeeded")) {
+          status = "healthy";
         }
 
         health.push({
@@ -151,7 +160,10 @@ export const deploymentRepository = {
           status,
           lastDeployment: lastDeployment?.createdAt ?? null,
           lastDeploymentStatus: lastDeployment?.status ?? null,
+          productId: product.id,
           productName: product.name,
+          lastServiceName: lastService?.name ?? null,
+          lastVersion: lastDeployment?.version ?? null,
         });
       }
     }

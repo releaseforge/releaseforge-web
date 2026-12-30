@@ -15,7 +15,7 @@ import {
 import { Skeleton } from "@/presentation/components/shared/skeleton";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
 import { UserAvatar } from "@/presentation/components/shared/user-avatar";
-import { ProductFormSheet } from "@/presentation/features/products/product-form-sheet";
+import { ProductSetupWizard } from "@/presentation/features/products/product-setup-wizard";
 import type { EnvironmentState } from "@/data/repositories/product-repository";
 
 const stateMeta: Record<
@@ -183,7 +183,7 @@ export default function ProductsPage() {
       )}
 
       {formOpen && (
-        <ProductFormSheet open={formOpen} onOpenChange={setFormOpen} />
+        <ProductSetupWizard open={formOpen} onOpenChange={setFormOpen} />
       )}
     </div>
   );

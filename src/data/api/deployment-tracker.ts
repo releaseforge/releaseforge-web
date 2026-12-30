@@ -1,4 +1,5 @@
 import type {
+  DeploymentRecipientDefaults,
   DeploymentTrackerDetail,
   DeploymentTrackerSummary,
   TrackerEmailPreview,
@@ -16,6 +17,9 @@ export interface CreateTrackerBody {
   environment: string;
   scheduledAtUtc: string;
   recipients: { email: string; type: TrackerRecipientType }[];
+  productId?: string | null;
+  environmentId?: string | null;
+  releaseId?: string | null;
 }
 
 export interface EditTrackerUpdateBody {
@@ -26,6 +30,8 @@ export interface EditTrackerUpdateBody {
 }
 
 export const deploymentTrackerApi = {
+  recipientDefaults: () =>
+    apiGet<DeploymentRecipientDefaults>("/api/deployment-tracker/recipient-defaults"),
   list: (status?: TrackerStatus) =>
     apiGet<DeploymentTrackerSummary[]>(
       `/api/deployment-tracker${status ? `?status=${status}` : ""}`,

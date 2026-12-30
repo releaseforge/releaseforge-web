@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useDeploymentTrackers } from "@/application/hooks/use-deployment-trackers";
 import { useSessionUser } from "@/application/hooks/use-current-user";
+import { useProducts } from "@/application/hooks/use-products";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/presentation/components/shared/empty-state";
@@ -29,6 +30,8 @@ export default function DeploymentTrackerListPage() {
   const { data: trackers, isLoading, error } = useDeploymentTrackers(
     filter === "all" ? undefined : filter,
   );
+  const { data: products } = useProducts();
+  const productMap = new Map((products ?? []).map((p) => [p.id, p.name]));
   const { data: session } = useSessionUser();
   const canManage = canManageTrackers(session?.roles);
 
@@ -117,6 +120,14 @@ export default function DeploymentTrackerListPage() {
                   </CardTitle>
                   <TrackerStatusBadge status={tracker.status} />
                 </div>
+                {tracker.productId && productMap.has(tracker.productId) && (
+                  <Link
+                    href={`/products/${tracker.productId}`}
+                    className="inline-flex w-fit items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/15"
+                  >
+                    {productMap.get(tracker.productId)}
+                  </Link>
+                )}
                 {tracker.description && (
                   <p className="line-clamp-2 text-sm text-muted-foreground">
                     {tracker.description}

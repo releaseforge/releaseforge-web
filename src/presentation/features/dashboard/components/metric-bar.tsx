@@ -24,6 +24,7 @@ export function MetricBar({ metrics, isLoading }: MetricBarProps) {
         label="Active Deployments"
         value={metrics.activeDeployments}
         icon={<Rocket />}
+        href="#action-needed"
       />
       <MetricCard
         label="Success Rate (30d)"
@@ -32,14 +33,16 @@ export function MetricBar({ metrics, isLoading }: MetricBarProps) {
         icon={<CheckCircle />}
       />
       <MetricCard
-        label="Environments"
+        label="Healthy Environments"
         value={`${metrics.healthyEnvironments}/${metrics.totalEnvironments}`}
         icon={<Layers />}
+        href="#environments"
       />
       <MetricCard
         label="Pending Approvals"
         value={metrics.pendingApprovals}
         icon={<Clock />}
+        href="#action-needed"
       />
     </div>
   );

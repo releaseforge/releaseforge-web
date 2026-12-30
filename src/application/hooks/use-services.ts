@@ -9,11 +9,14 @@ const serviceKeys = {
   withData: (id: string) => ["services", id, "with-data"] as const,
 };
 
-export function useServiceWithData(id: string) {
+export function useServiceWithData(
+  id: string,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: serviceKeys.withData(id),
     queryFn: () => serviceRepository.getWithData(id),
-    enabled: !!id,
+    enabled: !!id && (options?.enabled ?? true),
   });
 }
 
@@ -50,7 +53,10 @@ export function useDeleteService() {
 
   return useMutation({
     mutationFn: (id: string) => serviceRepository.remove(id),
-    onSuccess: () => {
+    onSuccess: (_result, id) => {
+      // Drop the deleted service's detail query before invalidating so the still-mounted
+      // detail page doesn't refetch it and log a 404 before navigating away.
+      queryClient.removeQueries({ queryKey: serviceKeys.withData(id), exact: true });
       queryClient.invalidateQueries({ queryKey: serviceKeys.all });
       queryClient.invalidateQueries({ queryKey: ["products"] });
       queryClient.invalidateQueries({ queryKey: ["releases"] });

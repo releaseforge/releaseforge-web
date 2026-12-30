@@ -287,6 +287,9 @@ export interface DeploymentTrackerSummary {
   updateCount: number;
   recipients: TrackerRecipient[];
   rowVersion: number;
+  productId?: string | null;
+  environmentId?: string | null;
+  releaseId?: string | null;
 }
 
 export interface DeploymentTrackerDetail
@@ -302,6 +305,12 @@ export interface TrackerEmailPreview {
   references: string | null;
 }
 
+/** Default recipients a new deployment tracker inherits when none are entered. */
+export interface DeploymentRecipientDefaults {
+  to: string[];
+  cc: string[];
+}
+
 export interface EnvironmentHealth {
   environmentId: string;
   environmentName: string;
@@ -309,5 +318,8 @@ export interface EnvironmentHealth {
   status: "healthy" | "degraded" | "down" | "inactive";
   lastDeployment: string | null;
   lastDeploymentStatus: DeploymentStatus | null;
+  productId?: string;
   productName: string;
+  lastServiceName?: string | null;
+  lastVersion?: string | null;
 }
